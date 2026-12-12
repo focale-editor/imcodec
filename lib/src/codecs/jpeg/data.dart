@@ -127,46 +127,14 @@ final class _JpegData {
   /// Reads application metadata that affects pixel interpretation.
   void _readApplicationMarker(int marker, _JpegInput block) {
     if (marker == JpegMarker.application1) {
-      orientation = _readExifOrientation(block);
+      final Uint8List payload = block.toUint8List();
+      // APP1 also holds XMP. Only EXIF may change the pixel orientation.
+      if (ExifMetadataCodec.isJpegExif(payload)) {
+        orientation = ExifMetadataCodec.imageInfo(payload).orientation;
+      }
     } else if (marker == JpegMarker.application14) {
       _readAdobeMarker(block);
     }
-  }
-
-  /// Reads the orientation tag from a bounded EXIF TIFF directory.
-  int _readExifOrientation(_JpegInput block) {
-    final Uint8List data = block.toUint8List();
-    if (data.length < 14 || data[0] != 0x45 || data[1] != 0x78 || data[2] != 0x69 || data[3] != 0x66 || data[4] != 0 || data[5] != 0) {
-      return 1;
-    }
-    final ByteData values = ByteData.sublistView(data);
-    final Endian endian;
-    if (data[6] == 0x49 && data[7] == 0x49) {
-      endian = Endian.little;
-    } else if (data[6] == 0x4d && data[7] == 0x4d) {
-      endian = Endian.big;
-    } else {
-      return 1;
-    }
-    if (values.getUint16(8, endian) != 42) {
-      return 1;
-    }
-    final int directoryOffset = 6 + values.getUint32(10, endian);
-    if (directoryOffset < 6 || directoryOffset > data.length - 2) {
-      return 1;
-    }
-    final int entryCount = values.getUint16(directoryOffset, endian);
-    int entryOffset = directoryOffset + 2;
-    for (int entry = 0; entry < entryCount; entry++, entryOffset += 12) {
-      if (entryOffset > data.length - 12) {
-        return 1;
-      }
-      if (values.getUint16(entryOffset, endian) == 274 && values.getUint16(entryOffset + 2, endian) == 3 && values.getUint32(entryOffset + 4, endian) == 1) {
-        final int candidate = values.getUint16(entryOffset + 8, endian);
-        return candidate >= 1 && candidate <= 8 ? candidate : 1;
-      }
-    }
-    return 1;
   }
 
   /// Reads a length-prefixed marker payload.

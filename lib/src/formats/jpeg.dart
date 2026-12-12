@@ -2,16 +2,6 @@ part of 'image_format.dart';
 
 /// Joint Photographic Experts Group format.
 final class _JpegFormat extends ImageFormat with InspectableFormat {
-  /// Standard JPEG APP1 prefix preceding an XMP packet.
-  static final Uint8List _jpegXmpHeader = Uint8List.fromList(
-    'http://ns.adobe.com/xap/1.0/\u0000'.codeUnits,
-  );
-
-  /// JPEG APP1 prefix preceding an Extended XMP chunk.
-  static final Uint8List _jpegExtendedXmpHeader = Uint8List.fromList(
-    'http://ns.adobe.com/xmp/extension/\u0000'.codeUnits,
-  );
-
   /// Creates a Joint Photographic Experts Group format.
   const _JpegFormat() : super(name: 'jpeg');
 
@@ -30,12 +20,7 @@ final class _JpegFormat extends ImageFormat with InspectableFormat {
     int? height;
     int? bitsPerChannel;
     int? componentCount;
-    Uint8List? exifMetadata;
-    Uint8List? iptcMetadata;
-    Uint8List? xmpMetadata;
-    final Map<int, Uint8List> extendedXmpChunks = {};
-    String? extendedXmpGuid;
-    int? extendedXmpLength;
+    final JpegMetadataReader metadata = JpegMetadataReader(maximumBytes: maxDescriptiveMetadataBytes);
     double? jfifHorizontalPixelsPerInch;
     double? jfifVerticalPixelsPerInch;
     int offset = 2;
@@ -99,67 +84,8 @@ final class _JpegFormat extends ImageFormat with InspectableFormat {
           );
         }
         chunks[sequence] = chunk;
-      } else if (marker == 0xe1 && payloadLength >= 6 && _matchesAscii(bytes, payload, 'Exif\u0000\u0000')) {
-        exifMetadata = _boundedPacket(
-          bytes,
-          payload,
-          payloadLength,
-          maximumBytes: maxDescriptiveMetadataBytes,
-          label: 'JPEG EXIF',
-        );
-      } else if (marker == 0xe1 && payloadLength >= _jpegXmpHeader.length && _matchesBytes(bytes, payload, _jpegXmpHeader)) {
-        xmpMetadata = _boundedPacket(
-          bytes,
-          payload + _jpegXmpHeader.length,
-          payloadLength - _jpegXmpHeader.length,
-          maximumBytes: maxDescriptiveMetadataBytes,
-          label: 'JPEG XMP',
-        );
-      } else if (marker == 0xe1 && payloadLength >= _jpegExtendedXmpHeader.length + 40 && _matchesBytes(bytes, payload, _jpegExtendedXmpHeader)) {
-        final int headerEnd = payload + _jpegExtendedXmpHeader.length;
-        final String guid = String.fromCharCodes(
-          bytes,
-          headerEnd,
-          headerEnd + 32,
-        ).toUpperCase();
-        if (!RegExp(r'^[0-9A-F]{32}$').hasMatch(guid)) {
-          throw const ImageCodecException('JPEG Extended XMP has an invalid GUID');
-        }
-        final ByteData values = ByteData.sublistView(bytes);
-        final int fullLength = values.getUint32(headerEnd + 32, Endian.big);
-        final int chunkOffset = values.getUint32(headerEnd + 36, Endian.big);
-        final int chunkStart = headerEnd + 40;
-        final int chunkLength = payload + payloadLength - chunkStart;
-        if (fullLength < 1 ||
-            fullLength > maxDescriptiveMetadataBytes ||
-            chunkLength < 1 ||
-            chunkOffset > fullLength - chunkLength ||
-            extendedXmpGuid != null && extendedXmpGuid != guid ||
-            extendedXmpLength != null && extendedXmpLength != fullLength) {
-          throw const ImageCodecException('JPEG Extended XMP framing is invalid');
-        }
-        for (final MapEntry<int, Uint8List> chunk in extendedXmpChunks.entries) {
-          final int existingEnd = chunk.key + chunk.value.lengthInBytes;
-          final int chunkEnd = chunkOffset + chunkLength;
-          if (chunkOffset < existingEnd && chunk.key < chunkEnd) {
-            throw const ImageCodecException(
-              'JPEG Extended XMP chunks overlap',
-            );
-          }
-        }
-        extendedXmpGuid = guid;
-        extendedXmpLength = fullLength;
-        extendedXmpChunks[chunkOffset] = Uint8List.fromList(
-          Uint8List.sublistView(bytes, chunkStart, chunkStart + chunkLength),
-        );
-      } else if (marker == 0xed) {
-        final Uint8List? packet = _jpegIptcPacket(
-          bytes,
-          payload,
-          payloadLength,
-          maxDescriptiveMetadataBytes,
-        );
-        iptcMetadata = packet ?? iptcMetadata;
+      } else if (marker == 0xe1 || marker == 0xed) {
+        _readMetadata(() => metadata.addSegment(marker, Uint8List.sublistView(bytes, payload, payload + payloadLength)));
       }
       offset += segmentLength;
     }
@@ -171,92 +97,22 @@ final class _JpegFormat extends ImageFormat with InspectableFormat {
       expectedChunks,
       totalProfileBytes,
     );
-    final Uint8List? extendedXmpMetadata = _joinExtendedXmpChunks(
-      extendedXmpChunks,
-      extendedXmpLength,
-    );
-    if (extendedXmpMetadata != null &&
-        xmpMetadata != null &&
-        extendedXmpGuid != null &&
-        !String.fromCharCodes(
-          xmpMetadata,
-        ).toUpperCase().contains(extendedXmpGuid)) {
-      throw const ImageCodecException(
-        'JPEG Extended XMP does not match its standard packet',
-      );
-    }
-    final _ExifImageInfo exif = _inspectExifImageInfo(exifMetadata);
+    final Uint8List? extendedXmpMetadata = _readMetadata(metadata.assembleExtension);
+    final ExifImageInfo exif = ExifMetadataCodec.imageInfo(metadata.exif);
     return DecodedImageMetadata(
       width: width,
       height: height,
       bitsPerChannel: bitsPerChannel,
       colorModel: componentCount == 4 ? DecodedColorModel.cmyk : DecodedColorModel.rgb,
       iccProfile: iccProfile,
-      exifMetadata: exifMetadata,
-      iptcMetadata: iptcMetadata,
-      xmpMetadata: xmpMetadata,
+      exifMetadata: metadata.exif,
+      iptcMetadata: metadata.iptc,
+      xmpMetadata: metadata.xmp,
       extendedXmpMetadata: extendedXmpMetadata,
       orientation: exif.orientation,
       horizontalPixelsPerInch: exif.horizontalPixelsPerInch ?? jfifHorizontalPixelsPerInch,
       verticalPixelsPerInch: exif.verticalPixelsPerInch ?? jfifVerticalPixelsPerInch,
     );
-  }
-
-  /// Extracts IPTC resource `0x0404` from a Photoshop APP13 payload.
-  Uint8List? _jpegIptcPacket(
-    Uint8List bytes,
-    int offset,
-    int length,
-    int maximumBytes,
-  ) {
-    const String header = 'Photoshop 3.0\u0000';
-    if (length < header.length || !_matchesAscii(bytes, offset, header)) {
-      return null;
-    }
-    final ByteData data = ByteData.sublistView(bytes);
-    final int end = offset + length;
-    int cursor = offset + header.length;
-    while (cursor <= end - 12) {
-      if (!_matchesAscii(bytes, cursor, '8BIM')) {
-        return null;
-      }
-      final int resourceId = data.getUint16(cursor + 4, Endian.big);
-      final int nameLength = bytes[cursor + 6];
-      final int nameBytes = nameLength + 1;
-      cursor += 6 + nameBytes + (nameBytes.isOdd ? 1 : 0);
-      if (cursor > end - 4) {
-        return null;
-      }
-      final int resourceLength = data.getUint32(cursor, Endian.big);
-      cursor += 4;
-      if (resourceLength > end - cursor) {
-        return null;
-      }
-      if (resourceId == 0x0404) {
-        return _boundedPacket(
-          bytes,
-          cursor,
-          resourceLength,
-          maximumBytes: maximumBytes,
-          label: 'JPEG IPTC',
-        );
-      }
-      cursor += resourceLength + (resourceLength.isOdd ? 1 : 0);
-    }
-    return null;
-  }
-
-  /// Tests a byte range against an exact byte sequence.
-  bool _matchesBytes(Uint8List bytes, int offset, Uint8List expected) {
-    if (offset < 0 || offset > bytes.lengthInBytes - expected.lengthInBytes) {
-      return false;
-    }
-    for (int index = 0; index < expected.lengthInBytes; index++) {
-      if (bytes[offset + index] != expected[index]) {
-        return false;
-      }
-    }
-    return true;
   }
 
   /// Whether [marker] starts a JPEG frame carrying precision and dimensions.
@@ -283,31 +139,6 @@ final class _JpegFormat extends ImageFormat with InspectableFormat {
       }
       result.setAll(offset, chunk);
       offset += chunk.lengthInBytes;
-    }
-    return result;
-  }
-
-  /// Joins a complete set of offset-addressed Extended XMP chunks.
-  Uint8List? _joinExtendedXmpChunks(
-    Map<int, Uint8List> chunks,
-    int? expectedLength,
-  ) {
-    if (expectedLength == null) {
-      return null;
-    }
-    final List<int> offsets = chunks.keys.toList()..sort();
-    final Uint8List result = Uint8List(expectedLength);
-    int cursor = 0;
-    for (final int offset in offsets) {
-      final Uint8List chunk = chunks[offset]!;
-      if (offset != cursor) {
-        throw const ImageCodecException('JPEG Extended XMP is incomplete');
-      }
-      result.setAll(offset, chunk);
-      cursor += chunk.lengthInBytes;
-    }
-    if (cursor != expectedLength) {
-      throw const ImageCodecException('JPEG Extended XMP is incomplete');
     }
     return result;
   }

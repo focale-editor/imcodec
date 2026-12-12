@@ -76,7 +76,7 @@ final class _WebPFormat extends ImageFormat with InspectableFormat {
     if (width == null || height == null) {
       throw const ImageCodecException('WebP is missing image dimensions');
     }
-    final _ExifImageInfo exif = _inspectExifImageInfo(exifMetadata);
+    final ExifImageInfo exif = ExifMetadataCodec.imageInfo(exifMetadata);
     return DecodedImageMetadata(
       width: width,
       height: height,

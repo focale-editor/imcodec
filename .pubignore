@@ -6,3 +6,4 @@ build
 analysis_options.yaml
 pubspec_overrides.yaml
 imcodec.iml
+.env

@@ -101,8 +101,14 @@ Unsigned 16-bit and float32 samples in `DecodedImage.bytes` are little-endian.
 retains opaque EXIF, IPTC-IIM, and XMP packets where their container has a
 standard representation: EXIF and XMP in PNG and WebP, EXIF/IPTC/XMP in JPEG,
 and IPTC/XMP in TIFF. Each descriptive packet is copied into immutable bytes
-and bounded independently through `maxDescriptiveMetadataBytes`; Imcodec does
-not reinterpret or rewrite the packet contents.
+and bounded independently through `maxDescriptiveMetadataBytes`.
+
+To read the title, rating, camera or other fields, call
+`metadata?.readPhotoMetadata()`. This uses [PhotoMetadata](https://pub.dev/packages/photometadata)
+to merge standard and Extended XMP and read IPTC and EXIF fallbacks. It uses
+the retained packets without scanning the file again. The semantic reader
+accepts up to 4 MiB per packet. Raw packet access remains available.
+
 OpenEXR decoding additionally bounds its floating-point output and expanded
 scan-line working blocks through `maxDecodedBytes`. Applications with an
 existing extended-sRGB float buffer can call `encodeOpenExrFloat32Rgba` to

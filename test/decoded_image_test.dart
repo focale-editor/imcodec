@@ -198,6 +198,11 @@ void main() {
       expect(metadata.exifMetadata, orderedEquals(exif));
       expect(metadata.xmpMetadata, orderedEquals(xmp));
       expect(metadata.iptcMetadata, orderedEquals(iptc));
+      expect(metadata.readPhotoMetadata().title, 'A');
+      expect(
+        () => inspectImage(encoded, maxDescriptiveMetadataBytes: 2),
+        throwsA(isA<ImageCodecException>()),
+      );
     });
 
     test('inspect EXIF orientation and physical resolution in JPEG', () {
@@ -221,6 +226,48 @@ void main() {
       expect(metadata.horizontalPixelsPerInch, closeTo(300, 0.001));
       expect(metadata.verticalPixelsPerInch, closeTo(150, 0.001));
       expect(metadata.pixelsPerInch, closeTo(225, 0.001));
+    });
+
+    test('compressed PNG XMP uses the inspection byte limit and codec errors', () {
+      final Uint8List png = const PngEncoder().encode(Image(width: 4, height: 2));
+      final Uint8List packet = utf8.encode(
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="2"/></rdf:RDF>',
+      );
+      final Uint8List text = Uint8List.fromList([
+        ...'XML:com.adobe.xmp\x00\x01\x00\x00\x00'.codeUnits,
+        ...const ZlibCodec().encode(packet),
+      ]);
+      final Uint8List encoded = Uint8List.fromList([...png.take(33), ..._pngChunk('iTXt', text), ...png.skip(33)]);
+
+      final DecodedImageMetadata metadata = inspectImage(encoded, maxDescriptiveMetadataBytes: packet.length)!;
+
+      expect(metadata.xmpMetadata, packet);
+      expect(metadata.readPhotoMetadata().rating, 2);
+      expect(() => inspectImage(encoded, maxDescriptiveMetadataBytes: packet.length - 1), throwsA(isA<ImageCodecException>()));
+    });
+
+    test('a later XMP marker keeps the JPEG EXIF orientation', () {
+      final Uint8List image = const JpegEncoder().encode(Image(width: 4, height: 2));
+      final Uint8List exif = _buildExifImageInfo(orientation: 6, horizontalPixelsPerInch: 300, verticalPixelsPerInch: 150);
+      final Uint8List xmp = utf8.encode(
+        'http://ns.adobe.com/xap/1.0/\u0000'
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="4"/></rdf:RDF>',
+      );
+      final Uint8List encoded = Uint8List.fromList([
+        0xff,
+        0xd8,
+        ..._jpegSegment(0xe1, exif),
+        ..._jpegSegment(0xe1, xmp),
+        ...image.skip(2),
+      ]);
+
+      final Image decoded = const JpegDecoder().decode(encoded);
+
+      expect(inspectImage(encoded)!.orientation, 6);
+      expect(inspectImage(encoded)!.readPhotoMetadata().rating, 4);
+      expect((decoded.width, decoded.height), (2, 4));
     });
 
     test('reassembles out-of-order Extended XMP chunks', () {

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:imcodec/src/codecs/exception.dart';
 import 'package:imcodec/src/color/lab.dart';
 import 'package:imcodec/src/image.dart';
+import 'package:photometadata/photometadata.dart';
 
 /// Identifies the process channels retained by a decoded raster.
 enum DecodedColorModel {
@@ -126,6 +127,20 @@ final class DecodedImageMetadata {
       }
     }
   }
+
+  /// Reads descriptive and capture fields from the retained packets on demand.
+  ///
+  /// This merges standard and Extended XMP, falling back to IPTC and EXIF.
+  /// A packet over PhotoMetadata's 4 MiB limit raises a [RangeError] even
+  /// when inspection was configured to retain larger packets.
+  PhotoMetadata readPhotoMetadata() => XmpMetadataCodec.fromPackets(
+    exifPacket: exifMetadata,
+    iptcPacket: iptcMetadata,
+    xmpPacket: XmpMetadataCodec.mergeExtendedPackets(
+      standardPacket: xmpMetadata,
+      extendedPacket: extendedXmpMetadata,
+    ),
+  );
 
   /// Width after applying an orientation that may swap the axes.
   int get orientedWidth => orientation >= 5 ? height : width;

@@ -21,6 +21,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  photometadata: '>=0.1.0 <0.2.0'
   zcodec: '>=0.2.3 <0.3.0'
 
 dev_dependencies:

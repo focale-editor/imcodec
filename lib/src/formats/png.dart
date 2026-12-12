@@ -100,11 +100,11 @@ final class _PngFormat extends ImageFormat with InspectableFormat {
           }
         }
       } else if (type == 'iTXt') {
-        final Uint8List? packet = _pngXmpPacket(
-          bytes,
-          payloadOffset,
-          length,
-          maxDescriptiveMetadataBytes,
+        final Uint8List? packet = _readMetadata(
+          () => XmpMetadataCodec.fromPngText(
+            Uint8List.sublistView(bytes, payloadOffset, payloadOffset + length),
+            maximumBytes: maxDescriptiveMetadataBytes,
+          ),
         );
         xmpMetadata = packet ?? xmpMetadata;
       }
@@ -127,46 +127,5 @@ final class _PngFormat extends ImageFormat with InspectableFormat {
       horizontalPixelsPerInch: horizontalPixelsPerInch,
       verticalPixelsPerInch: verticalPixelsPerInch,
     );
-  }
-
-  /// Decodes the standardized PNG international-text XMP payload.
-  Uint8List? _pngXmpPacket(Uint8List bytes, int offset, int length, int maximumBytes) {
-    final int end = offset + length;
-    final int keywordEnd = _zeroByte(bytes, offset, end);
-    if (keywordEnd < 0 || String.fromCharCodes(bytes, offset, keywordEnd) != 'XML:com.adobe.xmp' || keywordEnd + 3 > end) {
-      return null;
-    }
-    final int compressionFlag = bytes[keywordEnd + 1];
-    final int compressionMethod = bytes[keywordEnd + 2];
-    int cursor = keywordEnd + 3;
-    final int languageEnd = _zeroByte(bytes, cursor, end);
-    if (languageEnd < 0) {
-      return null;
-    }
-    cursor = languageEnd + 1;
-    final int translatedEnd = _zeroByte(bytes, cursor, end);
-    if (translatedEnd < 0) {
-      return null;
-    }
-    cursor = translatedEnd + 1;
-    if (compressionFlag == 0) {
-      return _boundedPacket(
-        bytes,
-        cursor,
-        end - cursor,
-        maximumBytes: maximumBytes,
-        label: 'PNG XMP',
-      );
-    }
-    if (compressionFlag != 1 || compressionMethod != 0) {
-      throw const ImageCodecException('PNG XMP uses unsupported compression');
-    }
-    try {
-      return ZlibCodec(maxOutputBytes: maximumBytes).decode(
-        Uint8List.sublistView(bytes, cursor, end),
-      );
-    } on Object catch (error) {
-      throw ImageCodecException('Could not decompress PNG XMP', cause: error);
-    }
   }
 }
