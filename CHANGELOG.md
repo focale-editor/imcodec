@@ -1,5 +1,10 @@
 # 📰 Imcodec changelog
 
+## v0.5.10
+Released on December 13, 2026.
+
+* **FEAT**: Added on-demand PhotoMetadata reading and preserved JPEG orientation across XMP segments. ([#54d9bdb](https://github.com/focale-editor/imcodec/commit/54d9bdb))
+
 ## v0.5.9
 Released on November 15, 2026.
 
