@@ -50,7 +50,7 @@ void main() {
 
       // Assert
       expect(image.bytes.sublist(4, 8), [255, 255, 255, 255]);
-      expect(TiffDecoder().decode(File('test/fixtures/tiff/t_cielab8.tif').readAsBytesSync()).bytes.sublist(4, 7), everyElement(greaterThan(253)));
+      expect(const TiffDecoder().decode(File('test/fixtures/tiff/t_cielab8.tif').readAsBytesSync()).bytes.sublist(4, 7), everyElement(greaterThan(253)));
     });
   });
 }
