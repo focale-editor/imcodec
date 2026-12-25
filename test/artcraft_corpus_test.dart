@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hashlib/hashlib.dart' show sha256;
 import 'package:imcodec/imcodec.dart';
 
 /// Checks external TIFF pixels, opaque Photoshop tags and real ICC payloads.
@@ -29,7 +29,7 @@ void main() {
       final TiffPhotoshopData photoshop = const TiffDecoder().readPhotoshopData(bytes);
       final Endian order = entry['byteOrder'] == 'little' ? Endian.little : Endian.big;
       expect(photoshop.byteOrder, order);
-      expect(sha256.convert(photoshop.imageSourceData!).toString(), entry['imageSourceDataSha256']);
+      expect(sha256.hex(photoshop.imageSourceData!), entry['imageSourceDataSha256']);
       expect(inspectImage(bytes)!.pixelsPerInch, 300);
       // The public raster encoder emits RGBA8; preserve the opaque layer payload
       // even when the caller deliberately exports an 8-bit composite preview.
@@ -71,6 +71,6 @@ List<Map<String, dynamic>> _entries(String root) => ((jsonDecode(File('$root/man
 Uint8List _verified(String root, Map<String, dynamic> entry) {
   final Uint8List bytes = File('$root/${entry['path']}').readAsBytesSync();
   expect(bytes.length, entry['size']);
-  expect(sha256.convert(bytes).toString(), entry['sha256']);
+  expect(sha256.hex(bytes), entry['sha256']);
   return bytes;
 }

@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hashlib/hashlib.dart' show sha256;
 import 'package:imcodec/imcodec.dart';
 
 /// Exercises JBIG2 integration, binary encoding, PDF streams and malformed data.
@@ -15,11 +15,11 @@ void main() {
       final Map<String, dynamic> fixture = entry as Map<String, dynamic>;
       test('independent jbig2dec pixels for ${fixture['file']}', () {
         final Uint8List bytes = File('test/fixtures/jbig2/${fixture['file']}').readAsBytesSync();
-        expect(sha256.convert(bytes).toString(), fixture['sha256']);
+        expect(sha256.hex(bytes), fixture['sha256']);
         final String? globalsName = fixture['globals'] as String?;
         final Uint8List? globals = globalsName == null ? null : File('test/fixtures/jbig2/$globalsName').readAsBytesSync();
         if (globals != null) {
-          expect(sha256.convert(globals).toString(), fixture['globalsSha256']);
+          expect(sha256.hex(globals), fixture['globalsSha256']);
         }
         final List<dynamic> pages = fixture['pages'] as List<dynamic>;
         expect(pages, isNotEmpty);
@@ -29,10 +29,10 @@ void main() {
           final Image image = ImageFormat.jbig2.matches(bytes) ? decodeJbig2(bytes, options: options) : const Jbig2Decoder().decodeEmbedded(bytes, globals: globals, decodeOptions: options);
           expect(image.width, page['width']);
           expect(image.height, page['height']);
-          expect(sha256.convert(image.bytes).toString(), page['rgbaSha256']);
+          expect(sha256.hex(image.bytes), page['rgbaSha256']);
           final Jbig2Bitmap packed = const Jbig2Decoder().decodeEmbeddedBitmap(bytes, globals: globals, decodeOptions: options, oneIsBlack: false);
           expect((packed.width, packed.height, packed.rowStride), (image.width, image.height, (image.width + 7) ~/ 8));
-          expect(sha256.convert(_rgba(packed)).toString(), page['rgbaSha256']);
+          expect(sha256.hex(_rgba(packed)), page['rgbaSha256']);
         }
       });
     }

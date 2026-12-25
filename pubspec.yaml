@@ -28,8 +28,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  hashlib: ^4.2.5
   release: ^0.2.0
-  crypto: ^3.0.8
 
 release:
   changelog:
