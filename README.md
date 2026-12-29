@@ -116,20 +116,6 @@ scan-line working blocks through `maxDecodedBytes`. Applications with an
 existing extended-sRGB float buffer can call `encodeOpenExrFloat32Rgba` to
 retain values above display white.
 
-## Desktop icons
-
-`decodeIco` and `decodeIcns` select the largest supported representation.
-`inspectImage` reports its dimensions without decoding its pixels. ICO accepts
-embedded PNG and DIB bitmaps (including indexed colour, alpha and AND masks).
-ICNS accepts PNG, compressed ARGB and classic RGB planes with opacity masks.
-Unsupported records such as JPEG 2000 are skipped. A file with no supported
-image raises `ImageCodecException`.
-
-`encodeIco` and `encodeIcns` centre the artwork on transparent squares. They
-include the standard sizes up to the source's longest dimension, capped at
-256 and 1024 pixels respectively. Smaller artwork is padded to 16 pixels.
-The same codecs are available via `ImageFormat.ico` and `ImageFormat.icns`.
-
 ## Spreading encoding across isolates
 
 `encodeWith` is part of `RasterCodec` and `RasterEncoder`, so every codec
