@@ -37,6 +37,12 @@ Uint8List encodeGif(
   options: options,
 );
 
+/// Encodes [image] as a multi-resolution Windows icon up to 256 px.
+Uint8List encodeIco(Image image) => encodeImage(image, format: ImageFormat.ico);
+
+/// Encodes [image] as a multi-resolution Apple icon up to 1024 px.
+Uint8List encodeIcns(Image image) => encodeImage(image, format: ImageFormat.icns);
+
 /// Encodes [image] as lossless JPEG XL Modular data.
 Uint8List encodeJpegXl(
   Image image, {

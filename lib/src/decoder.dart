@@ -200,6 +200,22 @@ void _checkDecodedSize(
   }
 }
 
+/// Decodes the largest supported Windows icon representation.
+Image decodeIco(Uint8List bytes, {RasterDecodeOptions? options}) {
+  if (!ImageFormat.ico.matches(bytes)) {
+    throw const ImageCodecException('Expected an ICO file');
+  }
+  return decodeImage(bytes, options: options);
+}
+
+/// Decodes the largest supported Apple icon representation.
+Image decodeIcns(Uint8List bytes, {RasterDecodeOptions? options}) {
+  if (!ImageFormat.icns.matches(bytes)) {
+    throw const ImageCodecException('Expected an ICNS file');
+  }
+  return decodeImage(bytes, options: options);
+}
+
 /// Decodes an uncompressed or bitfield BMP image to straight RGBA.
 Image decodeBmp(
   Uint8List bytes, {

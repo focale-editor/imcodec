@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:imcodec/src/codecs/exception.dart';
+import 'package:imcodec/src/codecs/icon/decoder.dart';
 import 'package:imcodec/src/codecs/jbig2.dart' show inspectJbig2Container;
 import 'package:imcodec/src/decoded_image.dart';
 import 'package:photometadata/photometadata.dart';
@@ -8,6 +9,7 @@ import 'package:zcodec/zcodec.dart';
 
 part 'bmp.dart';
 part 'gif.dart';
+part 'icon.dart';
 part 'jbig2.dart';
 part 'jpeg.dart';
 part 'jpeg_xl.dart';
@@ -28,6 +30,12 @@ abstract class ImageFormat {
 
   /// Graphics Interchange Format image.
   static const ImageFormat gif = _GifFormat();
+
+  /// Windows icon container.
+  static const ImageFormat ico = _IconFormat.ico();
+
+  /// Apple icon container.
+  static const ImageFormat icns = _IconFormat.icns();
 
   /// JBIG2 bi-level document image.
   static const ImageFormat jbig2 = _Jbig2Format();
@@ -91,6 +99,8 @@ abstract final class ImageFormatRegistry {
   static final List<_ImageFormatRegistration> _registrations = [
     const _ImageFormatRegistration(format: ImageFormat.bmp),
     const _ImageFormatRegistration(format: ImageFormat.gif),
+    const _ImageFormatRegistration(format: ImageFormat.ico),
+    const _ImageFormatRegistration(format: ImageFormat.icns),
     const _ImageFormatRegistration(format: ImageFormat.png),
     const _ImageFormatRegistration(format: ImageFormat.jbig2),
     const _ImageFormatRegistration(format: ImageFormat.jpeg),

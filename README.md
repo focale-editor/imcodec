@@ -4,8 +4,8 @@
 
 # Imcodec
 
-Imcodec is a focused Flutter image codec for BMP, GIF, JBIG2, JPEG, JPEG XL, OpenEXR,
-PNG, QOI, TGA, TIFF, and WebP. It keeps a small straight-alpha RGBA image model and
+Imcodec is a focused Flutter image codec for BMP, GIF, ICO, ICNS, JBIG2, JPEG, JPEG XL,
+OpenEXR, PNG, QOI, TGA, TIFF, and WebP. It keeps a small straight-alpha RGBA image model and
 exposes synchronous pure-Dart encoders and decoders, which makes expensive
 conversions suitable for `Isolate.run`.
 
@@ -66,6 +66,8 @@ final Uint8List lossyWebP = img.encodeWebP(
   options: const img.WebPEncodeOptions(quality: 82),
 );
 final Uint8List bmp = img.encodeBmp(image);
+final Uint8List ico = img.encodeIco(image);
+final Uint8List icns = img.encodeIcns(image);
 final Uint8List tga = img.encodeTga(image); // RLE by default
 final Uint8List qoi = img.encodeQoi(image);
 final Uint8List tiff = img.encodeTiff(image); // PackBits by default
@@ -113,6 +115,20 @@ OpenEXR decoding additionally bounds its floating-point output and expanded
 scan-line working blocks through `maxDecodedBytes`. Applications with an
 existing extended-sRGB float buffer can call `encodeOpenExrFloat32Rgba` to
 retain values above display white.
+
+## Desktop icons
+
+`decodeIco` and `decodeIcns` select the largest supported representation.
+`inspectImage` reports its dimensions without decoding its pixels. ICO accepts
+embedded PNG and DIB bitmaps (including indexed colour, alpha and AND masks).
+ICNS accepts PNG, compressed ARGB and classic RGB planes with opacity masks.
+Unsupported records such as JPEG 2000 are skipped. A file with no supported
+image raises `ImageCodecException`.
+
+`encodeIco` and `encodeIcns` centre the artwork on transparent squares. They
+include the standard sizes up to the source's longest dimension, capped at
+256 and 1024 pixels respectively. Smaller artwork is padded to 16 pixels.
+The same codecs are available via `ImageFormat.ico` and `ImageFormat.icns`.
 
 ## Spreading encoding across isolates
 

@@ -16,6 +16,8 @@ void main() {
   final Map<ImageFormat, RasterCodec> codecs = <ImageFormat, RasterCodec>{
     ImageFormat.bmp: const BmpCodec(),
     ImageFormat.gif: const GifCodec(),
+    ImageFormat.ico: const IconCodec.ico(),
+    ImageFormat.icns: const IconCodec.icns(),
     ImageFormat.jbig2: const Jbig2Codec(),
     ImageFormat.jpeg: const JpegCodec(),
     ImageFormat.jpegXl: const JpegXlCodec(),

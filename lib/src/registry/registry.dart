@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:imcodec/src/codecs/bmp.dart';
 import 'package:imcodec/src/codecs/exception.dart';
 import 'package:imcodec/src/codecs/gif.dart';
+import 'package:imcodec/src/codecs/icon.dart';
 import 'package:imcodec/src/codecs/jbig2.dart';
 import 'package:imcodec/src/codecs/jpeg.dart';
 import 'package:imcodec/src/codecs/jpeg_xl.dart';
@@ -44,6 +45,8 @@ abstract final class ImageCodecRegistry {
     ..addAll({
       ImageFormat.bmp: const _BmpCodecExtension(),
       ImageFormat.gif: const _GifCodecExtension(),
+      ImageFormat.ico: const RasterCodecExtension(codec: IconCodec.ico()),
+      ImageFormat.icns: const RasterCodecExtension(codec: IconCodec.icns()),
       ImageFormat.jbig2: const _Jbig2CodecExtension(),
       ImageFormat.jpeg: const _JpegCodecExtension(),
       ImageFormat.jpegXl: const _JpegXlCodecExtension(),
