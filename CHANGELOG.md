@@ -1,5 +1,10 @@
 # 📰 Imcodec changelog
 
+## v0.5.11
+Released on December 29, 2026.
+
+* **FEAT**: Added ICO and ICNS decoding and multi-resolution encoding. ([#4c14e08](https://github.com/focale-editor/imcodec/commit/4c14e08))
+
 ## v0.5.10
 Released on December 13, 2026.
 
